@@ -53,6 +53,8 @@ RDS PostgreSQL                  eva Service :8001 -> EVA Pod
    `AI_API_BASE_URL`, with `INTERNAL_SERVICE_SECRET` in a request header.
    Both services read the same Secret key. The EVA Service selects
    `app: eva` Pods. Groq is optional; without its key EVA uses a fallback.
+   `GROQ_MODEL` in the EVA Deployment selects `openai/gpt-oss-120b`, hosted
+   by Groq; the model name does not mean requests go to the OpenAI API.
 
 The frontend Dockerfile builds the proxy destination into the Next.js build
 with `HR_API_PROXY_URL=http://backend:3001`, and sets
@@ -535,6 +537,11 @@ readiness and a demo login and chat separately, without exposing credentials.
 * **Seed error requiring 12 characters:** update the initial admin password
   privately and restart. Migrations may already have succeeded even though
   the later seed failed.
+* **Chat returns 502 and EVA logs `groq_request_failed`:** check the configured
+  Groq model, account access and key. The former default
+  `llama-3.3-70b-versatile` was retired for free and developer accounts.
+  Update `GROQ_MODEL` in GitOps to a model available to your account, sync
+  and retry. A successful health probe does not test Groq.
 * **`CrashLoopBackOff`:** get the application error, rather than assuming a
   probe or network failure:
 

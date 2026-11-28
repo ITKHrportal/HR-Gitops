@@ -19,6 +19,8 @@ spec:
             - name: http
               containerPort: 8001
           env:
+            - name: GROQ_MODEL
+              value: openai/gpt-oss-120b
             - name: INTERNAL_SERVICE_SECRET
               valueFrom:
                 secretKeyRef:
