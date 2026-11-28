@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backend-config
+data:
+  NODE_ENV: production
+  PORT: "3001"
+  WEB_ORIGIN: https://portal.example.com
+  AI_API_BASE_URL: http://eva:8001

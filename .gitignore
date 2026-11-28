@@ -1,0 +1,4 @@
+# Keep locally prepared real credentials out of Git.
+*.secret.yaml
+*.secret.yml
+*.secret.env

@@ -1,0 +1,40 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: eva
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: eva
+  template:
+    metadata:
+      labels:
+        app: eva
+    spec:
+      containers:
+        - name: eva
+          image: itkhrportal-avabot
+          ports:
+            - name: http
+              containerPort: 8001
+          env:
+            - name: INTERNAL_SERVICE_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: itkhrportal-secrets
+                  key: INTERNAL_SERVICE_SECRET
+            - name: GROQ_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: itkhrportal-secrets
+                  key: GROQ_API_KEY
+                  optional: true
+          readinessProbe:
+            httpGet:
+              path: /api/v1/health/ready
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /api/v1/health/live
+              port: http
