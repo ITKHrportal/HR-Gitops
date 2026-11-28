@@ -8,4 +8,4 @@ resources:
 images:
 - name: itkhrportal-backend
   newName: docker.io/manojkrishnappa/itkhrportal-backend
-  newTag: 0c269d9a4038e6c23bfa0e3a54485e9670664358
+  newTag: c948d8075647b193f951306fb8245f6d0d2ddabc
