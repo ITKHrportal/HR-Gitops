@@ -4,4 +4,3 @@ resources:
   - frontend.yaml
   - backend.yaml
   - eva.yaml
-  - nginx-ingress.yaml

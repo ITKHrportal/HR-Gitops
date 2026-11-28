@@ -2,3 +2,5 @@
 *.secret.yaml
 *.secret.yml
 *.secret.env
+secret.yaml
+secret.yml
