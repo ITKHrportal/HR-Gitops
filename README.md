@@ -1,5 +1,7 @@
 # ITKHRportal GitOps
 
+[Complete deployment and architecture guide](DEPLOYMENT-GUIDE.md)
+
 These manifests are a starting template, not a deployed environment. Argo CD
 manages separate frontend, backend, and EVA applications. The frontend is
 exposed directly through a LoadBalancer; an Ingress controller is not required.
@@ -109,9 +111,10 @@ kubectl -n nginx-ingress get pods,svc
 kubectl get ingressclass nginx
 ```
 
-This installs the controller and its own LoadBalancer only. The retained
-`apps/frontend/ingress.yaml` is not part of the frontend Kustomization and
-requires separate configuration before it can route traffic. Removing the
+This installs the controller and its own LoadBalancer only. The current
+frontend Kustomization still includes `apps/frontend/ingress.yaml`; the direct
+frontend LoadBalancer does not depend on it. Remove that resource from the
+Kustomization in Git if you want Argo CD to prune the portal Ingress. Removing the
 NGINX Application from the bootstrap Kustomization does not itself delete an
 already installed Application, controller, or AWS LoadBalancer; decide
 separately whether to remove them. They may continue to incur charges.
@@ -245,8 +248,9 @@ kubectl apply -k argocd
 ```
 
 They automatically sync and self-heal from `main`; deletion from Git prunes
-managed resources; the frontend sync will prune the previously managed portal
-Ingress. The manually created Secrets and `rds-ca` ConfigMap are not managed
+managed resources. The current frontend Kustomization still includes the portal
+Ingress; remove it from the resources list before expecting it to be pruned.
+The manually created Secrets and `rds-ca` ConfigMap are not managed
 or pruned by these Applications. Obtain the frontend Service's external
 hostname with `kubectl -n itkhrportal get svc frontend`, update `WEB_ORIGIN`
 as above, and verify demo login, API health, RDS connectivity and EVA
