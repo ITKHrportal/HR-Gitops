@@ -7,4 +7,4 @@ resources:
 images:
 - name: itkhrportal-avabot
   newName: docker.io/manojkrishnappa/itkhrportal-avabot
-  newTag: fe1a69001ea8df172aeddd8ef8e21de16d4d922b
+  newTag: 12d804c7663c2aee2a719d4401b5315fba353ef6
