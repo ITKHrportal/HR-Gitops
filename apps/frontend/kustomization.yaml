@@ -4,7 +4,8 @@ namespace: itkhrportal
 resources:
   - deployment.yaml
   - service.yaml
+  - ingress.yaml
 images:
-  - name: itkhrportal-frontend
-    newName: docker.io/replace-me/itkhrportal-frontend
-    newTag: latest
+- name: itkhrportal-frontend
+  newName: docker.io/manojkrishnappa/itkhrportal-frontend
+  newTag: 23e9833440168f88e3f4a4947f1e5b75ce615800
