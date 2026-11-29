@@ -5,6 +5,7 @@ resources:
 - deployment.yaml
 - service.yaml
 - configmap.yaml
+- rds-ca-configmap.yaml
 images:
 - name: itkhrportal-backend
   newName: docker.io/manojkrishnappa/itkhrportal-backend
