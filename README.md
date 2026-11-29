@@ -2,6 +2,8 @@
 
 [Complete deployment and architecture guide](DEPLOYMENT-GUIDE.md)
 
+[Application flow and connectivity guide](APPLICATION-FLOW.md)
+
 These manifests are a starting template, not a deployed environment. Argo CD
 manages separate frontend, backend, and EVA applications. The frontend is
 exposed directly through a LoadBalancer; an Ingress controller is not required.
