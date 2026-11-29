@@ -46,6 +46,10 @@ spec:
                   name: itkhrportal-secrets
                   key: INITIAL_ADMIN_EMAIL
                   optional: true
+            - name: SSL_CERT_FILE
+              value: /etc/itkhrportal/rds/global-bundle.pem
+            - name: NODE_EXTRA_CA_CERTS
+              value: /etc/itkhrportal/rds/global-bundle.pem
           volumeMounts:
             - name: rds-ca
               mountPath: /etc/itkhrportal/rds
@@ -70,3 +74,7 @@ spec:
         - name: rds-ca
           configMap:
             name: rds-ca
+            items:
+              # Keep the existing DATABASE_URL sslcert path, but supply only the instance CA.
+              - key: rds-ca-rsa2048-g1.pem
+                path: global-bundle.pem
