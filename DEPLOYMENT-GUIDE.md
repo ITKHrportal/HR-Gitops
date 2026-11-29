@@ -415,10 +415,6 @@ jobs:
           token: ${{ secrets.GITOPS_TOKEN }} # Must be able to push to main.
           path: gitops # Checkout into a separate directory.
 
-      - name: Install YAML editor
-        if: steps.current-main.outputs.deploy == 'true'
-        run: python -m pip install PyYAML==6.0.2 # Update structured YAML.
-
       - name: Update frontend image in GitOps
         if: steps.current-main.outputs.deploy == 'true'
         working-directory: gitops
@@ -436,28 +432,34 @@ jobs:
             git fetch origin main # Read the latest remote desired state.
             git switch --detach origin/main # Start from that exact revision.
             base=$(git rev-parse HEAD) # Remember it to diagnose push failures.
-            python - <<'PY'
-          import os
-          from pathlib import Path
-          import yaml
-
-          path = Path(os.environ["MANIFEST"])  # Read the Kustomization.
-          data = yaml.safe_load(path.read_text())
-          images = data.get("images", [])
-          name = os.environ["IMAGE_NAME"]
-          if len(images) != 1 or images[0].get("name") != name:
-              raise SystemExit(f"Expected exactly one image named {name} in {path}")
-          username = os.environ["DOCKERHUB_USERNAME"]
-          if not username or "/" in username:
-              raise SystemExit("DOCKERHUB_USERNAME must be a Docker Hub username")
-          image = images[0]
-          new_name = f"docker.io/{username}/{name}"
-          new_tag = os.environ["IMAGE_TAG"]
-          if image.get("newName") != new_name or image.get("newTag") != new_tag:
-              image["newName"] = new_name  # Set published registry image.
-              image["newTag"] = new_tag  # Deploy the source commit SHA.
-              path.write_text(yaml.safe_dump(data, sort_keys=False))
-          PY
+            [[ "$DOCKERHUB_USERNAME" =~ ^[a-z0-9]+([._-][a-z0-9]+)*$ ]] || {
+              echo "::error::DOCKERHUB_USERNAME must be a valid lowercase Docker Hub username."
+              exit 1
+            }
+            [[ "$IMAGE_TAG" =~ ^[0-9a-f]{40}$ ]] || {
+              echo "::error::IMAGE_TAG must be a 40-character commit SHA."
+              exit 1
+            }
+            [[ $(grep -cE "^[[:space:]]*- name: ${IMAGE_NAME}$" "$MANIFEST") -eq 1 ]] || {
+              echo "::error::Expected exactly one image named ${IMAGE_NAME} in ${MANIFEST}."
+              exit 1
+            }
+            [[ $(grep -cE '^[[:space:]]*newName:' "$MANIFEST") -eq 1 ]] || {
+              echo "::error::Expected exactly one newName field in ${MANIFEST}."
+              exit 1
+            }
+            [[ $(grep -cE '^[[:space:]]*newTag:' "$MANIFEST") -eq 1 ]] || {
+              echo "::error::Expected exactly one newTag field in ${MANIFEST}."
+              exit 1
+            }
+            tmp_file=$(mktemp "${MANIFEST}.XXXXXX")
+            sed -E \
+              -e "s|^([[:space:]]*newName:).*|\\1 docker.io/${DOCKERHUB_USERNAME}/${IMAGE_NAME}|" \
+              -e "s|^([[:space:]]*newTag:).*|\\1 ${IMAGE_TAG}|" \
+              "$MANIFEST" > "$tmp_file"
+            mv "$tmp_file" "$MANIFEST"
+            grep -qE "^[[:space:]]*newName: docker.io/${DOCKERHUB_USERNAME}/${IMAGE_NAME}$" "$MANIFEST"
+            grep -qE "^[[:space:]]*newTag: ${IMAGE_TAG}$" "$MANIFEST"
             if git diff --quiet -- "$MANIFEST"; then # Avoid an empty commit.
               echo "GitOps already references this image."
               exit 0
@@ -479,12 +481,17 @@ jobs:
           exit 1
 ```
 
-The current frontend Dockerfile explicitly sets `NEXT_PUBLIC_HR_API_URL=""`
-with `ENV`; it does not declare a matching Docker `ARG`, so the workflow's
-`build-args` line is not what controls the value in that Dockerfile. The
-Dockerfile's `HR_API_PROXY_URL` sets the internal proxy target at build time.
-The stale-build check is a check before updating GitOps, not a transaction
-that locks the service's main branch.
+The image update uses built-in Bash, `grep` and `sed`, so no Python
+installation or YAML library is needed. It validates that the expected image,
+`newName` and `newTag` fields each occur exactly once before editing the file.
+That is intentionally a small text edit for this repository's stable
+Kustomization layout; if the YAML structure changes, update the checks or use
+a YAML-aware tool. The current frontend Dockerfile explicitly sets
+`NEXT_PUBLIC_HR_API_URL=""` with `ENV`; it does not declare a matching Docker
+`ARG`, so the workflow's `build-args` line is not what controls the value in
+that Dockerfile. The Dockerfile's `HR_API_PROXY_URL` sets the internal proxy
+target at build time. The stale-build check is a check before updating GitOps,
+not a transaction that locks the service's main branch.
 
 ## 8. Deploy with Argo CD and access the app
 
